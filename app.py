@@ -1,109 +1,141 @@
 
 import streamlit as st
 import pandas as pd
+from datetime import datetime
 
-# ---------------- PAGE CONFIGURATION ----------------
+# ==================================================
+# PAGE CONFIGURATION
+# ==================================================
 
 st.set_page_config(
-    page_title="Smart Billing System",
+    page_title="Smart Billing POS",
     page_icon="🛒",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ---------------- CUSTOM CSS ----------------
+# ==================================================
+# CUSTOM CSS
+# ==================================================
 
 st.markdown("""
 <style>
-    .stApp {
-        background: linear-gradient(135deg, #f5f7ff, #eef2ff);
-    }
 
-    .main-title {
-        font-size: 38px;
-        font-weight: 800;
-        color: #4338ca;
-        text-align: center;
-        padding: 10px;
-    }
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 
-    .sub-title {
-        text-align: center;
-        color: #64748b;
-        font-size: 17px;
-        margin-bottom: 25px;
-    }
+html, body, [class*="css"] {
+    font-family: 'Poppins', sans-serif;
+}
 
-    .welcome-card {
-        background: linear-gradient(120deg, #6366f1, #8b5cf6);
-        padding: 25px;
-        border-radius: 18px;
-        color: white;
-        text-align: center;
-        margin-bottom: 25px;
-    }
+.stApp {
+    background: linear-gradient(135deg, #f5f3ff, #eff6ff);
+}
 
-    .welcome-card h2 {
-        color: white;
-    }
+.block-container {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+}
 
-    .info-card {
-        background: white;
-        padding: 20px;
-        border-radius: 15px;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.04);
-        margin-bottom: 15px;
-    }
+.main-header {
+    background: linear-gradient(120deg, #4f46e5, #7c3aed, #9333ea);
+    padding: 30px;
+    border-radius: 20px;
+    color: white;
+    text-align: center;
+    margin-bottom: 25px;
+    box-shadow: 0 8px 25px rgba(79,70,229,0.2);
+}
 
-    .stButton > button {
-        border-radius: 10px;
-        font-weight: 600;
-        min-height: 42px;
-        border: none;
-        background: linear-gradient(90deg, #6366f1, #8b5cf6);
-        color: white;
-    }
+.main-header h1 {
+    color: white;
+    font-size: 35px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
 
-    .stButton > button:hover {
-        background: #4338ca;
-        color: white;
-        border: none;
-    }
+.main-header p {
+    color: #ede9fe;
+    font-size: 15px;
+}
 
-    [data-testid="stMetric"] {
-        background: white;
-        padding: 18px;
-        border-radius: 14px;
-        border: 1px solid #e2e8f0;
-    }
+.section-card {
+    background: white;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid #e5e7eb;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+    margin-bottom: 15px;
+}
 
-    h1, h2, h3 {
-        color: #312e81;
-    }
+.stat-card {
+    background: white;
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid #e5e7eb;
+    text-align: center;
+}
 
-    footer {
-        visibility: hidden;
-    }
+.stat-card h3 {
+    color: #6366f1;
+    font-size: 25px;
+    margin: 5px;
+}
+
+.stat-card p {
+    color: #64748b;
+    margin: 0;
+}
+
+.stButton > button {
+    background: linear-gradient(90deg, #6366f1, #8b5cf6);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    min-height: 43px;
+    font-weight: 600;
+    transition: 0.2s;
+}
+
+.stButton > button:hover {
+    background: linear-gradient(90deg, #4338ca, #7c3aed);
+    color: white;
+    transform: translateY(-2px);
+}
+
+.stDownloadButton > button {
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+[data-testid="stMetric"] {
+    background: white;
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid #e5e7eb;
+}
+
+[data-testid="stSidebar"] {
+    background: #f8f7ff;
+}
+
+h1, h2, h3 {
+    color: #312e81;
+}
+
+.footer {
+    text-align: center;
+    color: #64748b;
+    padding: 20px;
+    font-size: 13px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------------- SESSION STATE ----------------
-
-defaults = {
-    "offer": 0.0,
-    "manager_login": False,
-    "cashier_login": False,
-    "products": []
-}
-
-for key, value in defaults.items():
-    if key not in st.session_state:
-        st.session_state[key] = value
-
-
-# ---------------- LOGIN CREDENTIALS ----------------
+# ==================================================
+# DEFAULT CREDENTIALS
+# ==================================================
 
 manager_userid_d = "manager@12"
 manager_password_d = "manager@pwd_12"
@@ -112,125 +144,223 @@ cashier_userid_d = "cashier@12"
 cashier_password_d = "cashier@pwd_12"
 
 
-# ---------------- HEADER ----------------
+# ==================================================
+# SESSION STATE
+# ==================================================
 
-st.markdown(
-    '<div class="main-title">🛒 SMART BILLING SYSTEM</div>',
-    unsafe_allow_html=True
-)
+defaults = {
+    "offer": 0.0,
+    "manager_login": False,
+    "cashier_login": False,
+    "products": [],
+    "next_id": 1
+}
 
-st.markdown(
-    '<div class="sub-title">'
-    '✨ Smart Shopping | Easy Billing | Happy Customers ✨'
-    '</div>',
-    unsafe_allow_html=True
-)
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+
+# ==================================================
+# HELPER FUNCTIONS
+# ==================================================
+
+def calculate_bill(offer=0):
+    """Lambda function for discount calculation."""
+
+    return lambda total_mrp: (
+        total_mrp - (total_mrp * offer / 100)
+    )
+
+
+def get_bill_summary():
+
+    total_mrp = sum(
+        item["Total"] for item in st.session_state.products
+    )
+
+    discount = (
+        total_mrp * st.session_state.offer / 100
+    )
+
+    billing_formula = calculate_bill(st.session_state.offer)
+
+    final_amount = billing_formula(total_mrp)
+
+    return total_mrp, discount, final_amount
+
+
+# ==================================================
+# MAIN HEADER
+# ==================================================
 
 st.markdown("""
-<div class="welcome-card">
-    <h2>Welcome to Smart Billing! 🛍️</h2>
-    <p>Your simple and smart solution for daily store management.</p>
+<div class="main-header">
+    <h1>🛒 SMART BILLING POS</h1>
+    <p>✨ Smart Shopping • Easy Billing • Happy Customers ✨</p>
 </div>
 """, unsafe_allow_html=True)
 
 
-# ---------------- SIDEBAR ----------------
+# ==================================================
+# SIDEBAR NAVIGATION
+# ==================================================
 
-st.sidebar.title("🛒 Smart Billing")
-st.sidebar.caption("Management Dashboard")
+st.sidebar.markdown("# 🛒 Smart POS")
+st.sidebar.caption("Your Store Management Partner")
 
-if st.session_state.manager_login:
-    st.sidebar.success("👨‍💼 Manager Logged In")
-
-if st.session_state.cashier_login:
-    st.sidebar.success("🧾 Cashier Logged In")
+st.sidebar.divider()
 
 page = st.sidebar.radio(
-    "Navigate",
+    "📌 MAIN MENU",
     [
         "🏠 Home",
-        "👨‍💼 Manager Portal",
-        "🧾 Cashier Portal"
+        "👨‍💼 Manager Dashboard",
+        "🧾 Cashier Dashboard"
     ]
 )
 
 st.sidebar.divider()
 
-st.sidebar.markdown("### 🎯 Today's Offer")
-st.sidebar.metric("Discount", f"{st.session_state.offer:.0f}%")
+st.sidebar.markdown("### 👤 Login Status")
+
+st.sidebar.write(
+    "👨‍💼 Manager: " +
+    ("🟢 Online" if st.session_state.manager_login else "🔴 Offline")
+)
+
+st.sidebar.write(
+    "🧾 Cashier: " +
+    ("🟢 Online" if st.session_state.cashier_login else "🔴 Offline")
+)
+
+st.sidebar.divider()
+
+st.sidebar.markdown("### 🎯 Today's Special Offer")
+
+st.sidebar.metric(
+    "Discount Available",
+    f"{st.session_state.offer:.0f}%"
+)
 
 st.sidebar.caption("Made with ❤️ using Python & Streamlit")
 
 
-# ---------------- HOME PAGE ----------------
+# ==================================================
+# HOME DASHBOARD
+# ==================================================
 
 if page == "🏠 Home":
 
-    st.header("🌟 Dashboard Overview")
+    st.subheader("🌟 Welcome to Your Store!")
+
+    st.write(
+        "Manage your store, update offers and generate "
+        "customer bills from one place."
+    )
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.metric("👨‍💼 Manager", "Active" if
-                  st.session_state.manager_login else "Offline")
+        st.metric(
+            "👨‍💼 Manager Status",
+            "Active" if st.session_state.manager_login else "Offline"
+        )
 
     with col2:
-        st.metric("🧾 Cashier", "Active" if
-                  st.session_state.cashier_login else "Offline")
+        st.metric(
+            "🧾 Cashier Status",
+            "Active" if st.session_state.cashier_login else "Offline"
+        )
 
     with col3:
-        st.metric("🎯 Today's Discount",
-                  f"{st.session_state.offer}%")
+        st.metric(
+            "🎯 Current Offer",
+            f"{st.session_state.offer}%"
+        )
 
     st.divider()
 
-    st.subheader("🚀 Quick Access")
+    st.subheader("🚀 Explore Your Dashboard")
 
     col1, col2 = st.columns(2)
 
     with col1:
         st.markdown("""
-        <div class="info-card">
-            <h3>👨‍💼 Manager Portal</h3>
-            <p>Manage today's special offers and discounts.</p>
+        <div class="section-card">
+            <h2>👨‍💼 Manager Zone</h2>
+            <p>Manage today's discounts and special offers.</p>
+            <h3>🎯 Offer Management</h3>
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button("Open Manager Portal", use_container_width=True):
-            st.session_state.selected_page = "👨‍💼 Manager Portal"
+        if st.button("Open Manager Dashboard", use_container_width=True):
+            st.session_state.home_navigation = "👨‍💼 Manager Dashboard"
             st.rerun()
 
     with col2:
         st.markdown("""
-        <div class="info-card">
-            <h3>🧾 Cashier Portal</h3>
-            <p>Add products and generate customer bills.</p>
+        <div class="section-card">
+            <h2>🧾 Cashier Zone</h2>
+            <p>Add products, calculate bills and serve customers.</p>
+            <h3>🛍️ Easy Billing</h3>
         </div>
         """, unsafe_allow_html=True)
 
-        if st.button("Open Cashier Portal", use_container_width=True):
-            st.session_state.selected_page = "🧾 Cashier Portal"
+        if st.button("Open Cashier Dashboard", use_container_width=True):
+            st.session_state.home_navigation = "🧾 Cashier Dashboard"
             st.rerun()
 
 
-# ---------------- MANAGER PORTAL ----------------
+# ==================================================
+# HOME BUTTON NAVIGATION
+# ==================================================
 
-elif page == "👨‍💼 Manager Portal":
+# The sidebar radio is the main navigation.
+# This section keeps Home quick-access buttons functional.
 
-    st.header("👨‍💼 Manager Dashboard")
-    st.write("Manage your store's daily discounts.")
+if "home_navigation" in st.session_state:
+    if page == "🏠 Home":
+        st.sidebar.info(
+            "Quick access selected: " +
+            st.session_state.home_navigation
+        )
+        st.sidebar.caption(
+            "Select this page from MAIN MENU to open it."
+        )
+        del st.session_state.home_navigation
+
+
+# ==================================================
+# MANAGER DASHBOARD
+# ==================================================
+
+elif page == "👨‍💼 Manager Dashboard":
+
+    st.subheader("👨‍💼 Manager Control Panel")
+
+    st.write("Welcome to your store management area!")
 
     if not st.session_state.manager_login:
 
-        st.info("🔐 Please login to access the Manager Dashboard.")
+        st.markdown("""
+        <div class="section-card">
+            <h3>🔐 Manager Login</h3>
+            <p>Login to manage your store's special offers.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-        with st.form("manager_form"):
+        with st.form("manager_login_form"):
 
-            userid = st.text_input("📧 Manager User ID")
+            userid = st.text_input(
+                "📧 Manager User ID",
+                placeholder="Enter your User ID"
+            )
 
             password = st.text_input(
                 "🔑 Manager Password",
-                type="password"
+                type="password",
+                placeholder="Enter your password"
             )
 
             login = st.form_submit_button(
@@ -239,23 +369,47 @@ elif page == "👨‍💼 Manager Portal":
             )
 
             if login:
-                if userid == manager_userid_d and password == manager_password_d:
+
+                if (
+                    userid == manager_userid_d
+                    and password == manager_password_d
+                ):
+
                     st.session_state.manager_login = True
+
                     st.success("Welcome Manager! Login successful 🎉")
+                    st.balloons()
                     st.rerun()
+
                 else:
-                    st.error("Invalid User ID or Password!")
+                    st.error("❌ Invalid Manager User ID or Password!")
 
     else:
 
-        st.success("Welcome back, Manager! 👋")
+        st.success("🎉 Welcome back, Manager!")
 
-        st.markdown("### 🎯 Set Today's Special Offer")
+        st.markdown("### 🎯 Manage Today's Special Offer")
 
-        with st.form("offer_form"):
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.metric(
+                "Current Discount",
+                f"{st.session_state.offer}%"
+            )
+
+        with col2:
+            st.metric(
+                "Products in Current Bill",
+                len(st.session_state.products)
+            )
+
+        st.divider()
+
+        with st.form("manager_offer_form"):
 
             offer = st.number_input(
-                "Discount Percentage (%)",
+                "🎁 Set Discount Percentage (%)",
                 min_value=0.0,
                 max_value=100.0,
                 value=float(st.session_state.offer),
@@ -263,44 +417,61 @@ elif page == "👨‍💼 Manager Portal":
             )
 
             update = st.form_submit_button(
-                "💾 Update Today's Offer",
+                "💾 Update Special Offer",
                 use_container_width=True
             )
 
             if update:
+
                 st.session_state.offer = offer
-                st.success(f"🎉 Offer updated successfully to {offer}%!")
+
+                st.success(
+                    f"🎉 Today's offer updated to {offer}%!"
+                )
+
                 st.rerun()
 
-        st.markdown("### 📊 Current Offer")
-
-        st.metric(
-            "Active Discount",
-            f"{st.session_state.offer}%"
+        st.info(
+            "💡 The updated discount will be applied "
+            "to the cashier's current bill."
         )
 
-        if st.button("🚪 Manager Logout"):
+        if st.button("🚪 Manager Logout", use_container_width=True):
+
             st.session_state.manager_login = False
             st.rerun()
 
 
-# ---------------- CASHIER PORTAL ----------------
+# ==================================================
+# CASHIER DASHBOARD
+# ==================================================
 
-elif page == "🧾 Cashier Portal":
+elif page == "🧾 Cashier Dashboard":
 
-    st.header("🧾 Cashier Dashboard")
+    st.subheader("🧾 Cashier Billing Counter")
+
+    st.write("Let's make shopping easy and enjoyable! 🛍️")
 
     if not st.session_state.cashier_login:
 
-        st.info("🔐 Please login to access the Billing Dashboard.")
+        st.markdown("""
+        <div class="section-card">
+            <h3>🔐 Cashier Login</h3>
+            <p>Login to start creating customer bills.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-        with st.form("cashier_form"):
+        with st.form("cashier_login_form"):
 
-            userid = st.text_input("📧 Cashier User ID")
+            userid = st.text_input(
+                "📧 Cashier User ID",
+                placeholder="Enter your User ID"
+            )
 
             password = st.text_input(
                 "🔑 Cashier Password",
-                type="password"
+                type="password",
+                placeholder="Enter your password"
             )
 
             login = st.form_submit_button(
@@ -309,29 +480,53 @@ elif page == "🧾 Cashier Portal":
             )
 
             if login:
-                if userid == cashier_userid_d and password == cashier_password_d:
+
+                if (
+                    userid == cashier_userid_d
+                    and password == cashier_password_d
+                ):
+
                     st.session_state.cashier_login = True
+
                     st.success("Welcome Cashier! Login successful 🎉")
+                    st.balloons()
                     st.rerun()
+
                 else:
-                    st.error("Invalid User ID or Password!")
+                    st.error("❌ Invalid Cashier User ID or Password!")
 
     else:
 
-        st.success("Welcome Cashier! Let's create a bill 🛍️")
+        st.success("🛒 Welcome Cashier! Ready to serve customers?")
 
-        st.markdown("### ➕ Add New Product")
+        st.markdown("### 🎯 Today's Store Offer")
 
-        with st.form("product_form"):
+        st.info(
+            f"🎁 Customers get {st.session_state.offer}% discount "
+            "on their total bill!"
+        )
+
+        # ------------------------------------------
+        # PRODUCT ENTRY
+        # ------------------------------------------
+
+        st.divider()
+
+        st.markdown("### ➕ Add Products to Shopping Cart")
+
+        with st.form("add_product_form"):
 
             col1, col2, col3 = st.columns(3)
 
             with col1:
-                product_name = st.text_input("📦 Product Name")
+                product_name = st.text_input(
+                    "📦 Product Name",
+                    placeholder="e.g. Rice"
+                )
 
             with col2:
                 product_price = st.number_input(
-                    "💰 Price (₹)",
+                    "💰 Product Price (₹)",
                     min_value=0.01,
                     value=100.0,
                     step=10.0
@@ -346,7 +541,7 @@ elif page == "🧾 Cashier Portal":
                 )
 
             add_product = st.form_submit_button(
-                "➕ Add to Cart",
+                "🛒 Add to Shopping Cart",
                 use_container_width=True
             )
 
@@ -354,127 +549,208 @@ elif page == "🧾 Cashier Portal":
 
                 if product_name.strip():
 
-                    total = product_price * quantity
+                    product_total = product_price * quantity
 
                     st.session_state.products.append({
+                        "ID": st.session_state.next_id,
                         "Product": product_name.strip(),
                         "Price": product_price,
                         "Quantity": quantity,
-                        "Total": total
+                        "Total": product_total
                     })
 
-                    st.success("Product added to cart! 🛒")
+                    st.session_state.next_id += 1
+
+                    st.toast(
+                        f"{product_name} added successfully! 🎉"
+                    )
+
                     st.rerun()
 
                 else:
-                    st.warning("Please enter a product name.")
+                    st.warning("⚠️ Please enter a product name.")
+
+        # ------------------------------------------
+        # SHOPPING CART
+        # ------------------------------------------
 
         st.divider()
 
-        # ---------------- SHOPPING CART ----------------
-
-        st.subheader("🛒 Shopping Cart")
+        st.markdown("### 🛍️ Your Shopping Cart")
 
         if st.session_state.products:
 
             df = pd.DataFrame(st.session_state.products)
 
             st.dataframe(
-                df,
+                df.drop(columns=["ID"]),
                 use_container_width=True,
-                hide_index=True
+                hide_index=True,
+                column_config={
+                    "Price": st.column_config.NumberColumn(
+                        "Price (₹)",
+                        format="₹%.2f"
+                    ),
+                    "Total": st.column_config.NumberColumn(
+                        "Total (₹)",
+                        format="₹%.2f"
+                    )
+                }
             )
 
-            st.markdown("### 🗑️ Remove Product")
+            st.markdown("#### 🗑️ Remove a Product")
 
-            product_options = list(range(len(st.session_state.products)))
+            product_ids = [
+                item["ID"] for item in st.session_state.products
+            ]
 
-            selected = st.selectbox(
-                "Select product to remove",
-                product_options,
-                format_func=lambda i: (
-                    f"{st.session_state.products[i]['Product']} "
-                    f"(Qty: {st.session_state.products[i]['Quantity']})"
-                )
+            selected_id = st.selectbox(
+                "Select a product",
+                product_ids,
+                format_func=lambda product_id: next(
+                    f"{item['Product']} - Qty: {item['Quantity']}"
+                    for item in st.session_state.products
+                    if item["ID"] == product_id
+                ),
+                key=f"remove_product_{st.session_state.next_id}"
             )
 
             if st.button("❌ Remove Selected Product"):
-                st.session_state.products.pop(selected)
+
+                st.session_state.products = [
+                    item for item in st.session_state.products
+                    if item["ID"] != selected_id
+                ]
+
+                st.toast("Product removed from cart!")
                 st.rerun()
 
-            # ---------------- BILL CALCULATION ----------------
+            # --------------------------------------
+            # BILL CALCULATION
+            # --------------------------------------
 
-            total_mrp = sum(
-                item["Total"]
-                for item in st.session_state.products
-            )
-
-            # Lambda Function
-            def manager(offer=0):
-                return lambda total_mrp: (
-                    total_mrp - (total_mrp * offer / 100)
-                )
-
-            billing_formula = manager(st.session_state.offer)
-
-            discount_amount = (
-                total_mrp * st.session_state.offer / 100
-            )
-
-            final_amount = billing_formula(total_mrp)
-
-            # ---------------- BILL SUMMARY ----------------
+            total_mrp, discount_amount, final_amount = get_bill_summary()
 
             st.divider()
 
-            st.subheader("💰 Final Bill Summary")
+            st.markdown("### 💰 Final Bill Summary")
 
             col1, col2, col3 = st.columns(3)
 
             with col1:
-                st.metric("🛍️ Total MRP", f"₹{total_mrp:.2f}")
+                st.metric(
+                    "🛍️ Total MRP",
+                    f"₹{total_mrp:.2f}"
+                )
 
             with col2:
                 st.metric(
-                    "🎯 Discount",
-                    f"₹{discount_amount:.2f}"
+                    f"🎯 Discount ({st.session_state.offer}%)",
+                    f"-₹{discount_amount:.2f}"
                 )
 
             with col3:
                 st.metric(
-                    "💳 Final Amount",
+                    "💳 Amount to Pay",
                     f"₹{final_amount:.2f}"
                 )
 
-            st.success(
-                f"🎉 Customer has to pay ₹{final_amount:.2f}"
+            st.markdown(
+                f"""
+                <div class="main-header">
+                    <h2>🎉 THANK YOU FOR SHOPPING!</h2>
+                    <h1>₹{final_amount:.2f}</h1>
+                    <p>Customer's Final Payable Amount</p>
+                </div>
+                """,
+                unsafe_allow_html=True
             )
 
-            if st.button("🗑️ Clear Entire Bill", use_container_width=True):
+            # --------------------------------------
+            # DOWNLOAD INVOICE
+            # --------------------------------------
+
+            st.markdown("### 🧾 Customer Invoice")
+
+            invoice = f"""
+SMART BILLING SYSTEM
+================================
+Date: {datetime.now().strftime('%d-%m-%Y %H:%M:%S')}
+
+PRODUCT DETAILS
+--------------------------------
+"""
+
+            for item in st.session_state.products:
+
+                invoice += (
+                    f"\n{item['Product']}"
+                    f"\nPrice: Rs. {item['Price']:.2f}"
+                    f"\nQuantity: {item['Quantity']}"
+                    f"\nTotal: Rs. {item['Total']:.2f}\n"
+                )
+
+            invoice += f"""
+================================
+Total MRP: Rs. {total_mrp:.2f}
+Discount: {st.session_state.offer}%
+Discount Amount: Rs. {discount_amount:.2f}
+--------------------------------
+FINAL AMOUNT: Rs. {final_amount:.2f}
+================================
+
+Thank you for shopping with us!
+Visit Again!
+"""
+
+            st.download_button(
+                label="📥 Download Customer Invoice",
+                data=invoice,
+                file_name="customer_invoice.txt",
+                mime="text/plain",
+                use_container_width=True
+            )
+
+            # --------------------------------------
+            # CLEAR BILL
+            # --------------------------------------
+
+            if st.button(
+                "🗑️ Clear Entire Shopping Cart",
+                use_container_width=True
+            ):
+
                 st.session_state.products = []
+
+                st.toast("Shopping cart cleared!")
                 st.rerun()
 
         else:
-            st.info("🛒 Your shopping cart is empty. Add some products!")
+
+            st.markdown("""
+            <div class="section-card" style="text-align:center;">
+                <h1>🛒</h1>
+                <h3>Your Shopping Cart is Empty!</h3>
+                <p>Start adding products to create a new bill.</p>
+            </div>
+            """, unsafe_allow_html=True)
 
         st.divider()
 
-        if st.button("🚪 Cashier Logout"):
+        if st.button("🚪 Cashier Logout", use_container_width=True):
+
             st.session_state.cashier_login = False
             st.rerun()
 
 
-# ---------------- FOOTER ----------------
+# ==================================================
+# FOOTER
+# ==================================================
 
-st.divider()
-
-st.markdown(
-    """
-    <div style="text-align:center; color:#64748b; padding:15px;">
-        🛒 <b>Smart Billing System</b><br>
-        Made with ❤️ using Python & Streamlit
-        <br>© 2026 All Rights Reserved
-    </div>
-    """,
-    unsafe_allow_html=True
-)
+st.markdown("""
+<div class="footer">
+    🛒 <b>SMART BILLING POS</b><br>
+    Made with ❤️ using Python & Streamlit<br>
+    © 2026 | All Rights Reserved
+</div>
+""", unsafe_allow_html=True)
